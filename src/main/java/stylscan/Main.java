@@ -26,6 +26,7 @@ public class Main {
         s.createContext("/", Main::handle);
         s.setExecutor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor());
         s.start();
+        Catalog.warm();
         System.out.println("StylScan listening on port "+port);
     }
     static void handle(HttpExchange e) throws IOException {

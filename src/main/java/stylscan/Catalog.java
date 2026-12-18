@@ -14,25 +14,23 @@ import static stylscan.Json.*;
 
 final class Catalog {
     record Store(String name,String domain) {}
-    record Product(Map<String,Object> display,String keywords,double[] features) {}
+    record Product(Map<String,Object> display,String keywords,double[] fallback) {}
     record Result(List<Object> items,List<String> stores) {}
+    record Batch(List<Product> products,List<String> stores) {}
     static final List<Store> STORES=List.of(
         new Store("tentree","www.tentree.com"),
         new Store("Allbirds","www.allbirds.com"));
-    static List<Product> cached=List.of();
-    static List<String> active=List.of();
-    static long expires=0;
-    static final Semaphore SLOTS=new Semaphore(8);
+    static volatile Batch snapshot=new Batch(List.of(),List.of());
+    static final Map<String,double[]> signatures=new ConcurrentHashMap<>();
+    static CompletableFuture<Batch> pending;
+    static volatile long expires;
 
-    static byte[] get(String url) throws Exception {
-        HttpRequest req=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15))
+    static byte[] get(String url, int seconds) throws Exception {
+        HttpRequest req=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(seconds))
             .header("User-Agent","StylScan/1.0").GET().build();
         HttpResponse<byte[]> r=Main.HTTP.send(req,HttpResponse.BodyHandlers.ofByteArray());
         if(r.statusCode()!=200) throw new IOException("Catalog unavailable");
         return r.body();
-    }
-    static Map<String,Object> getJson(String url) throws Exception {
-        return object(parse(new String(get(url),java.nio.charset.StandardCharsets.UTF_8)));
     }
     static boolean imageHost(String url,Store store) {
         try {
@@ -41,73 +39,107 @@ final class Catalog {
                 || "cdn.shopify.com".equals(u.getHost()) || store.domain.substring(4).equals(u.getHost()));
         } catch(Exception e) {return false;}
     }
-    static synchronized void load() {
-        if(System.currentTimeMillis()<expires && !cached.isEmpty()) return;
-        List<Callable<Product>> tasks=new ArrayList<>();
-        List<String> stores=new ArrayList<>();
-        for(Store store:STORES) {
-            try {
-                String base="https://"+store.domain;
-                String currency="";
-                try {currency=str(getJson(base+"/meta.json").get("currency"));} catch(Exception ignored) {}
-                List<Object> products=array(getJson(base+"/products.json?limit=50").get("products"));
-                if(products.isEmpty()) continue;
-                stores.add(store.name);
-                final String cur=currency;
-                for(Object raw:products) {
-                    Map<String,Object> p=object(raw);
-                    String handle=str(p.get("handle")), title=str(p.get("title"));
-                    if(!handle.matches("[a-zA-Z0-9_-]+") || title.isEmpty()) continue;
-                    Map<String,Object> available=null;
-                    for(Object v:array(p.get("variants"))) {
-                        Map<String,Object> variant=object(v);
-                        if(Boolean.TRUE.equals(variant.get("available"))) {available=variant;break;}
-                    }
-                    if(available==null) continue;
-                    List<Object> images=array(p.get("images"));
-                    if(images.isEmpty()) continue;
-                    String image=str(object(images.get(0)).get("src"));
-                    if(!imageHost(image,store)) continue;
-                    String price=str(available.get("price"));
-                    String keywords=(title+" "+str(p.get("product_type"))+" "+str(p.get("tags"))).toLowerCase(Locale.ROOT);
-                    Map<String,Object> display=Map.of("title",title,"url",base+"/products/"+handle,
-                        "image",image,"price",price,"currency",cur,"seller",store.name);
-                    tasks.add(()->{
-                        SLOTS.acquire();
-                        try {
-                            String thumb=image+(image.contains("?")?"&":"?")+"width=160";
-                            BufferedImage img=ImageIO.read(new ByteArrayInputStream(get(thumb)));
-                            if(img==null) return null;
-                            return new Product(display,keywords,features(img));
-                        } catch(Exception ex) {return null;}
-                        finally {SLOTS.release();}
-                    });
-                }
-            } catch(Exception ignored) {}
-        }
-        List<Product> products=new ArrayList<>();
-        try(ExecutorService pool=Executors.newVirtualThreadPerTaskExecutor()) {
-            for(Future<Product> f:pool.invokeAll(tasks)) {
-                try {Product p=f.get();if(p!=null) products.add(p);} catch(Exception ignored) {}
+    static List<Product> fetch(Store store) throws Exception {
+        String base="https://"+store.domain;
+        Map<String,Object> data=object(parse(new String(get(base+"/products.json?limit=50",9),
+            java.nio.charset.StandardCharsets.UTF_8)));
+        List<Product> result=new ArrayList<>();
+        for(Object raw:array(data.get("products"))) {
+            Map<String,Object> p=object(raw);
+            String handle=str(p.get("handle")), title=str(p.get("title"));
+            if(!handle.matches("[a-zA-Z0-9_-]+") || title.isEmpty()) continue;
+            Map<String,Object> available=null;
+            for(Object v:array(p.get("variants"))) {
+                Map<String,Object> variant=object(v);
+                if(Boolean.TRUE.equals(variant.get("available"))) {available=variant;break;}
             }
-        } catch(InterruptedException ex) {Thread.currentThread().interrupt();}
-        if(!products.isEmpty()) {
-            cached=List.copyOf(products);active=List.copyOf(stores);
+            List<Object> images=array(p.get("images"));
+            if(available==null || images.isEmpty()) continue;
+            String image=str(object(images.get(0)).get("src"));
+            if(!imageHost(image,store)) continue;
+            String keywords=(title+" "+handle+" "+str(p.get("product_type"))+" "+str(p.get("tags"))).toLowerCase(Locale.ROOT);
+            Map<String,Object> display=Map.of("title",title,"url",base+"/products/"+handle,
+                "image",image,"price",str(available.get("price")),"currency","USD","seller",store.name);
+            result.add(new Product(display,keywords,estimated(keywords)));
+        }
+        return result;
+    }
+    static synchronized CompletableFuture<Batch> start() {
+        if(pending!=null && !pending.isDone()) return pending;
+        if(!snapshot.products.isEmpty() && System.currentTimeMillis()<expires)
+            return CompletableFuture.completedFuture(snapshot);
+        pending=CompletableFuture.supplyAsync(()->{
+            List<Product> products=new ArrayList<>();
+            List<String> stores=new ArrayList<>();
+            try(ExecutorService pool=Executors.newVirtualThreadPerTaskExecutor()) {
+                List<Callable<List<Product>>> tasks=STORES.stream()
+                    .<Callable<List<Product>>>map(s->()->fetch(s)).toList();
+                List<Future<List<Product>>> futures=pool.invokeAll(tasks,12,TimeUnit.SECONDS);
+                for(int i=0;i<futures.size();i++) {
+                    try {
+                        List<Product> found=futures.get(i).get();
+                        if(!found.isEmpty()) {products.addAll(found);stores.add(STORES.get(i).name);}
+                    } catch(Exception ignored) {}
+                }
+            } catch(InterruptedException ex) {Thread.currentThread().interrupt();}
+            if(products.isEmpty()) return snapshot;
+            Batch batch=new Batch(List.copyOf(products),List.copyOf(stores));
             expires=System.currentTimeMillis()+Duration.ofMinutes(30).toMillis();
-        } else if(cached.isEmpty()) throw new Main.Problem(503,"Mağaza kataloqları hazırda əlçatan deyil. Sonra yenidən cəhd edin.");
+            snapshot=batch;
+            Thread.startVirtualThread(()->prepareImages(batch));
+            return batch;
+        },command->Thread.startVirtualThread(command));
+        return pending;
+    }
+    static void warm() {start();}
+    static Batch load() {
+        if(!snapshot.products.isEmpty()) {start(); return snapshot;}
+        try {
+            Batch b=start().get(15,TimeUnit.SECONDS);
+            if(!b.products.isEmpty()) return b;
+        } catch(Exception ignored) {}
+        throw new Main.Problem(503,"Mağaza kataloqları hazırda əlçatan deyil. Sonra yenidən cəhd edin.");
+    }
+    static void prepareImages(Batch batch) {
+        Semaphore slots=new Semaphore(8);
+        try(ExecutorService pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            for(Product p:batch.products) pool.submit(()->{
+                String image=str(p.display.get("image"));
+                if(signatures.containsKey(image)) return;
+                try {
+                    slots.acquire();
+                    try {
+                        String thumb=image+(image.contains("?")?"&":"?")+"width=160";
+                        BufferedImage img=ImageIO.read(new ByteArrayInputStream(get(thumb,7)));
+                        if(img!=null) signatures.put(image,features(img));
+                    } finally {slots.release();}
+                } catch(Exception ignored) {}
+            });
+        }
     }
     static Result search(BufferedImage image) {
-        load();
+        Batch b=load();
         double[] f=features(image);
-        List<Product> ranked=new ArrayList<>(cached);
-        ranked.sort(Comparator.comparingDouble(p->distance(f,p.features)));
-        return new Result(ranked.stream().limit(12).map(p->(Object)p.display).toList(),active);
+        Map<String,double[]> ready=Map.copyOf(signatures);
+        List<Product> ranked=new ArrayList<>(b.products);
+        ranked.sort(Comparator.comparingDouble(p->distance(f,
+            ready.getOrDefault(str(p.display.get("image")),p.fallback))));
+        return new Result(ranked.stream().limit(12).map(p->(Object)p.display).toList(),b.stores);
     }
     static Result category(String q) {
-        load();
-        List<Object> items=cached.stream().filter(p->p.keywords.contains(q)).limit(12)
+        Batch b=load();
+        List<Object> items=b.products.stream().filter(p->p.keywords.contains(q)).limit(12)
             .map(p->(Object)p.display).toList();
-        return new Result(items,active);
+        return new Result(items,b.stores);
+    }
+    static double[] estimated(String words) {
+        String[] names={"black","white","gray","grey","beige","brown","red","orange","yellow","green","blue","purple","pink","navy","olive"};
+        int[] colors={0x252525,0xeaeaea,0x888888,0x888888,0xbeaa87,0x704628,0xbe2d2d,0xdc7828,0xdcc332,0x417341,0x375aaa,0x824696,0xdc87a5,0x293854,0x687345};
+        int color=0x999999;
+        for(int i=0;i<names.length;i++) if(words.contains(names[i])) {color=colors[i];break;}
+        BufferedImage img=new BufferedImage(32,32,BufferedImage.TYPE_INT_RGB);
+        Graphics2D g=img.createGraphics();g.setColor(new Color(color));g.fillRect(0,0,32,32);g.dispose();
+        return features(img);
     }
     static double[] features(BufferedImage src) {
         BufferedImage small=new BufferedImage(32,32,BufferedImage.TYPE_INT_RGB);
@@ -115,10 +147,10 @@ final class Catalog {
         g.setColor(Color.WHITE);g.fillRect(0,0,32,32);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.drawImage(src,0,0,32,32,null);g.dispose();
-        double[] f=new double[16+48+8];
+        double[] f=new double[72];
         double[][] lum=new double[32][32];
         for(int y=0;y<32;y++) for(int x=0;x<32;x++) {
-            int rgb=small.getRGB(x,y), r=(rgb>>16)&255, b=(rgb)&255, gr=(rgb>>8)&255;
+            int rgb=small.getRGB(x,y), r=(rgb>>16)&255, b=rgb&255, gr=(rgb>>8)&255;
             float[] hsv=Color.RGBtoHSB(r,gr,b,null);
             int bin=hsv[1]<.16 ? 12+Math.min(3,(int)(hsv[2]*4)) : Math.min(11,(int)(hsv[0]*12));
             f[bin]+=1.0/1024;
