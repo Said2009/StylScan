@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <title>StylScan — Geyim axtarışı</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3M7 12h10"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M5 8h14l2 13H3L5 8zM9 9V6a3 3 0 0 1 6 0v3"/></symbol>
+  <symbol id="shirt" viewBox="0 0 24 24"><path d="m8 3-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4a4 4 0 0 1-8 0z"/></symbol>
+  <symbol id="coat" viewBox="0 0 24 24"><path d="m8 3-4 3-3 12 4 2 3-9v10h8V11l3 9 4-2-3-12-4-3-4 4-4-4zm0 0 2 5-2 3m8-8-2 5 2 3m-4-4v14"/></symbol>
+  <symbol id="pants" viewBox="0 0 24 24"><path d="M6 3h12l2 18h-6l-2-11-2 11H4L6 3zm0 4h12"/></symbol>
+  <symbol id="shoe" viewBox="0 0 24 24"><path d="M3 12l4-6 4 4 3 1 3 4 4 2v4H3v-9zm0 6h18m-9-6 2-2m1 5 2-2"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L9 15m9-1v5H5V6h5"/></symbol>
+</svg>
+<header class="topbar">
+  <div class="nav wrap">
+    <a href="/" class="brand" aria-label="StylScan ana səhifə">
+      <span class="brand-mark"><svg class="icon"><use href="#scan"/></svg></span>
+      <span>Styl<span class="brand-accent">Scan</span></span>
+    </a>
+    <nav aria-label="Əsas naviqasiya">
+      <a href="#workspace" class="nav-link active">Axtarış</a>
+      <button class="nav-link" id="historyBtn"><svg class="icon"><use href="#clock"/></svg> Tarixçə</button>
+    </nav>
+    <button class="account" id="accountBtn"><svg class="icon"><use href="#user"/></svg><span>Daxil ol</span></button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> VİZUAL GEYİM AXTARIŞI</div>
+      <h1>Şəkli yüklə.<br><em>Stilini tap.</em></h1>
+      <p>Bəyəndiyin geyimin şəklini əlavə et, oxşar məhsulları və satıcıları kəşf et.</p>
+      <button class="primary" id="heroBtn"><svg class="icon"><use href="#upload"/></svg> Şəkil yüklə <svg class="icon arrow"><use href="#arrow"/></svg></button>
+    </div>
+    <div class="hero-art" aria-hidden="true"><img src="/hero.svg" alt=""></div>
+  </section>
+  <div class="section-heading" id="workspace">
+    <div><div class="overline">İŞ SAHƏSİ</div><h2>Yeni axtarış</h2></div>
+    <span class="mode" id="mode"><span></span> Yoxlanılır</span>
+  </div>
+  <section class="workspace">
+    <div class="upload-card card">
+      <div class="card-title"><span class="title-icon"><svg class="icon"><use href="#image"/></svg></span><h3>Şəkil əlavə et</h3></div>
+      <input type="file" id="file" accept="image/jpeg,image/png" hidden>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Şəkil seç">
+        <div class="upload-icon"><svg class="icon"><use href="#upload"/></svg></div>
+        <strong>Şəkli bura sürüşdür</strong>
+        <span>və ya <u>fayl seç</u></span>
+        <small>JPG, PNG · maksimum 10 MB</small>
+      </div>
+      <div class="preview" id="preview" hidden>
+        <img id="previewImg" alt="Seçilmiş şəkil">
+        <div><strong id="fileName"></strong><small>Şəkil axtarışa hazırdır</small></div>
+        <button class="icon-btn" id="removeBtn" aria-label="Şəkli sil"><svg class="icon"><use href="#close"/></svg></button>
+      </div>
+      <div class="upload-footer">
+        <span id="uploadHint">Şəkil seçdikdən sonra axtarışı başlat.</span>
+        <button class="primary" id="scanBtn" disabled><svg class="icon"><use href="#scan"/></svg> Axtar</button>
+      </div>
+      <p class="message" id="message" role="status" hidden></p>
+    </div>
+    <aside class="guide card">
+      <div class="card-title"><span class="title-icon"><svg class="icon"><use href="#scan"/></svg></span><h3>Necə işləyir?</h3></div>
+      <ol>
+        <li><span class="step">01</span><div><strong>Şəkli seç</strong><p>Geyimin aydın göründüyü şəkli yüklə.</p></div></li>
+        <li><span class="step">02</span><div><strong>Oxşarlarını tap</strong><p>Mağaza kataloqlarında oxşar görünüşlər tapılır.</p></div></li>
+        <li><span class="step">03</span><div><strong>Satıcıya keç</strong><p>Qiymətləri gör və elanı mağazada aç.</p></div></li>
+      </ol>
+    </aside>
+  </section>
+  <section class="results" id="results" hidden>
+    <div class="section-heading"><div><div class="overline">AXTARIŞ</div><h2>Nəticələr</h2></div></div>
+    <p id="resultNote"></p><div class="result-grid" id="resultGrid"></div>
+  </section>
+  <section class="categories">
+    <div class="category-heading"><h2>Geyim kateqoriyaları</h2><span>Axtarış üçün ilham</span></div>
+    <div class="category-grid">
+      <button class="category" data-query="jacket"><span class="cat-icon"><svg class="icon"><use href="#coat"/></svg></span>Gödəkçə <svg class="icon cat-arrow"><use href="#arrow"/></svg></button>
+      <button class="category" data-query="shirt"><span class="cat-icon"><svg class="icon"><use href="#shirt"/></svg></span>Köynək <svg class="icon cat-arrow"><use href="#arrow"/></svg></button>
+      <button class="category" data-query="trousers"><span class="cat-icon"><svg class="icon"><use href="#pants"/></svg></span>Şalvar <svg class="icon cat-arrow"><use href="#arrow"/></svg></button>
+      <button class="category" data-query="shoes"><span class="cat-icon"><svg class="icon"><use href="#shoe"/></svg></span>Ayaqqabı <svg class="icon cat-arrow"><use href="#arrow"/></svg></button>
+    </div>
+  </section>
+</main>
+<footer class="wrap footer"><span>StylScan</span><span>Vizual geyim axtarışı</span></footer>
+<dialog id="authDialog">
+  <div class="dialog-head"><h2 id="authTitle">Hesaba daxil ol</h2><button class="icon-btn" data-close="authDialog" aria-label="Bağla"><svg class="icon"><use href="#close"/></svg></button></div>
+  <p id="authNote">E-poçt və şifrənlə davam et.</p>
+  <form id="authForm">
+    <label>E-poçt<input id="email" type="email" required autocomplete="email"></label>
+    <label>Şifrə<input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+    <button class="primary" type="submit" id="authSubmit">Daxil ol</button>
+  </form>
+  <p class="message" id="authMessage" role="status" hidden></p>
+  <button class="text-btn" id="toggleAuth">Hesabın yoxdur? Qeydiyyatdan keç</button>
+  <button class="text-btn" id="signout" hidden>Hesabdan çıx</button>
+</dialog>
+<dialog id="historyDialog">
+  <div class="dialog-head"><h2>Axtarış tarixçəsi</h2><button class="icon-btn" data-close="historyDialog" aria-label="Bağla"><svg class="icon"><use href="#close"/></svg></button></div>
+  <div id="historyList"></div>
+</dialog>
+</body>
+</html>

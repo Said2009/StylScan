@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 340" fill="none">
+  <defs>
+    <pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#739375" opacity=".4"/></pattern>
+    <linearGradient id="cloth" x1="125" y1="95" x2="365" y2="295" gradientUnits="userSpaceOnUse"><stop stop-color="#8b9a77"/><stop offset=".45" stop-color="#697c5c"/><stop offset="1" stop-color="#45583e"/></linearGradient>
+    <linearGradient id="sleeve" x1="75" y1="140" x2="176" y2="250" gradientUnits="userSpaceOnUse"><stop stop-color="#829172"/><stop offset=".6" stop-color="#697b5b"/><stop offset="1" stop-color="#495c42"/></linearGradient>
+    <linearGradient id="right" x1="340" y1="120" x2="423" y2="260" gradientUnits="userSpaceOnUse"><stop stop-color="#829273"/><stop offset="1" stop-color="#46573e"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-20%" width="160%" height="150%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="smallshadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="2"/></filter>
+  </defs>
+  <path d="M0 0h510v340H0z" fill="url(#dots)"/>
+  <g stroke="#9db49a" opacity=".55"><circle cx="265" cy="173" r="139"/><circle cx="265" cy="173" r="111"/><path d="M58 173h413M265 15v310" stroke-dasharray="4 6"/></g>
+  <ellipse cx="257" cy="306" rx="128" ry="10" fill="#354936" opacity=".2" filter="url(#shadow)"/>
+  <path d="M257 36c-10-2-15-11-12-20 3-9 15-13 23-7 9 7 6 19-2 24-6 4-8 7-8 13v7l67 33c5 3 4 8-1 9H188c-6-1-7-6-1-9l70-33" stroke="#465840" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M258 49l-61 34m61-34 62 34" stroke="#b3c0a6" stroke-width="1.5"/>
+  <g stroke="#3d5038" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M196 77l-42 13-23 24-34 92-15 56 39 15 39-78 23-50z" fill="url(#sleeve)"/>
+    <path d="M315 77l42 13 24 24 32 92 16 56-39 15-39-78-23-50z" fill="url(#right)"/>
+    <path d="M196 76l-42 15-14 28 20 78-6 90c27 11 62 15 102 14 40 1 75-3 102-14l-6-90 20-78-15-28-42-15-59 16z" fill="url(#cloth)"/>
+    <path d="M154 91l-14 28 20 78m197-106 15 28-20 78" stroke="#52664a"/>
+    <path d="M196 76l-12 25 29 30 17-31 26 13 26-13 17 31 29-30-13-25-59 16z" fill="#78896a"/>
+    <path d="M196 76l34 24-17 31-29-30zM315 76l-33 24 17 31 29-30z" fill="#879878"/>
+    <path d="M249 108l-3 190h18l-4-190-4 5z" fill="#647757"/>
+    <path d="M163 149l50 6-3 43-47-6zM298 155l50-6v43l-47 6z" fill="#718463"/>
+    <path d="M161 148l52 6-3 14-24 5-25-10zM298 154l52-6v15l-25 10-24-5z" fill="#829372"/>
+    <path d="M83 254l42 15-6 16-41-15zM386 269l42-15 5 16-41 15z" fill="#596d4e"/>
+    <path d="M155 277c30 10 62 13 101 12 40 1 72-2 101-12l1 11c-27 10-62 15-102 14-40 1-75-4-102-14z" fill="#586c4e"/>
+  </g>
+  <g stroke="#a4b194" stroke-width="1" opacity=".75">
+    <path d="M151 103l-9 22 17 65-4 84m205-171 9 22-17 65 4 84M91 251l38 14m258 0 37-14M160 272c45 17 143 18 191 0"/>
+    <path d="M168 176l-1 13 40 5 2-19m94 0 2 19 40-5-1-13M192 101l20 22 12-23m62 0 12 23 23-22"/>
+    <path d="M251 119l-2 168m12-168 1 168"/>
+  </g>
+  <g fill="#c0c7b4" stroke="#46543e" stroke-width="1">
+    <circle cx="255" cy="128" r="3.1"/><circle cx="255" cy="163" r="3.1"/><circle cx="255" cy="199" r="3.1"/><circle cx="255" cy="235" r="3.1"/><circle cx="255" cy="272" r="3.1"/><circle cx="186" cy="162" r="2.8"/><circle cx="325" cy="162" r="2.8"/>
+  </g>
+  <g stroke="#65835d" stroke-width="2.5" stroke-linecap="round"><path d="M63 100V76h24M421 76h24v24M63 247v24h24M421 271h24v-24"/></g>
+  <g transform="translate(350 287)">
+    <rect x="0" y="3" width="145" height="35" rx="9" fill="#344830" opacity=".14" filter="url(#smallshadow)"/>
+    <rect width="145" height="33" rx="9" fill="#f6f8ee" stroke="#c2d0b7"/>
+    <circle cx="15" cy="16.5" r="6" fill="#a4c46b"/><path d="m12 16 2 2 4-4" stroke="#30482c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="27" y="20" fill="#40543b" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing=".4">GÖRÜNÜŞ ANALİZİ</text>
+  </g>
+</svg>
