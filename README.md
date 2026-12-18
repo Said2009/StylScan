@@ -10,7 +10,7 @@ Yalnız yığmaq üçün `build.cmd` istifadə edin. Nəticə `build/stylscan.ja
 
 ## Mağaza axtarışı
 
-Tətbiq tentree və Allbirds mağazalarının açıq kataloqlarından məhsulları oxuyur. İlk 50 məhsul üzrə mövcud variantlar seçilir. Şəkil yükləndikdə rəng, yerləşmə və kənar xüsusiyyətləri müqayisə olunur. İlk sorğu kataloqları və kiçik şəkilləri yüklədiyi üçün daha uzun çəkə bilər. Məlumatlar 30 dəqiqə yadda saxlanılır.
+Tətbiq tentree, Allbirds, Colorful Standard və Kith mağazalarının açıq kataloqlarından məhsulları oxuyur. Hər mağazada ilk 30 məhsul üzrə mövcud variantlar seçilir. Şəkil yükləndikdə rəng, yerləşmə və kənar xüsusiyyətləri müqayisə olunur. Kataloq şəkilləri arxa planda hazırlanır. Hazır olmayan şəkillər üçün məhsul adındakı rəng məlumatı istifadə edilir. Məlumatlar 30 dəqiqə yadda saxlanılır. Əlçatan olmayan mağazalar üçün daha tez təkrar cəhd edilir.
 
 Nəticələr təxmini oxşarlıq göstərir. Tam eyni məhsulu, ölçünü və ya ölkənizə çatdırılmanı təsdiqləmir. Qiymət və mövcudluğu mağazanın səhifəsində yoxlayın. Şəkil StylScan serverində işlənir. Kataloq əlçatanlığı mağazaların qaydalarından asılıdır.
 

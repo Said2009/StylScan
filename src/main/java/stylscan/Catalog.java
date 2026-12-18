@@ -13,13 +13,15 @@ import javax.imageio.ImageIO;
 import static stylscan.Json.*;
 
 final class Catalog {
-    record Store(String name,String domain) {}
+    record Store(String name,String domain,String currency) {}
     record Product(Map<String,Object> display,String keywords,double[] fallback) {}
     record Result(List<Object> items,List<String> stores) {}
     record Batch(List<Product> products,List<String> stores) {}
     static final List<Store> STORES=List.of(
-        new Store("tentree","www.tentree.com"),
-        new Store("Allbirds","www.allbirds.com"));
+        new Store("tentree","www.tentree.com","USD"),
+        new Store("Allbirds","www.allbirds.com","USD"),
+        new Store("Colorful Standard","colorfulstandard.com","EUR"),
+        new Store("Kith","kith.com","USD"));
     static volatile Batch snapshot=new Batch(List.of(),List.of());
     static final Map<String,double[]> signatures=new ConcurrentHashMap<>();
     static CompletableFuture<Batch> pending;
@@ -36,12 +38,12 @@ final class Catalog {
         try {
             URI u=URI.create(url);
             return "https".equals(u.getScheme()) && (store.domain.equals(u.getHost())
-                || "cdn.shopify.com".equals(u.getHost()) || store.domain.substring(4).equals(u.getHost()));
+                || "cdn.shopify.com".equals(u.getHost()) || store.domain.equals("www."+u.getHost()));
         } catch(Exception e) {return false;}
     }
     static List<Product> fetch(Store store) throws Exception {
         String base="https://"+store.domain;
-        Map<String,Object> data=object(parse(new String(get(base+"/products.json?limit=50",9),
+        Map<String,Object> data=object(parse(new String(get(base+"/products.json?limit=30",9),
             java.nio.charset.StandardCharsets.UTF_8)));
         List<Product> result=new ArrayList<>();
         for(Object raw:array(data.get("products"))) {
@@ -59,7 +61,7 @@ final class Catalog {
             if(!imageHost(image,store)) continue;
             String keywords=(title+" "+handle+" "+str(p.get("product_type"))+" "+str(p.get("tags"))).toLowerCase(Locale.ROOT);
             Map<String,Object> display=Map.of("title",title,"url",base+"/products/"+handle,
-                "image",image,"price",str(available.get("price")),"currency","USD","seller",store.name);
+                "image",image,"price",str(available.get("price")),"currency",store.currency,"seller",store.name);
             result.add(new Product(display,keywords,estimated(keywords)));
         }
         return result;
@@ -84,7 +86,8 @@ final class Catalog {
             } catch(InterruptedException ex) {Thread.currentThread().interrupt();}
             if(products.isEmpty()) return snapshot;
             Batch batch=new Batch(List.copyOf(products),List.copyOf(stores));
-            expires=System.currentTimeMillis()+Duration.ofMinutes(30).toMillis();
+            expires=System.currentTimeMillis()+(stores.size()==STORES.size()
+                ?Duration.ofMinutes(30).toMillis():Duration.ofMinutes(1).toMillis());
             snapshot=batch;
             Thread.startVirtualThread(()->prepareImages(batch));
             return batch;

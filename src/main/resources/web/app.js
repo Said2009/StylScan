@@ -127,7 +127,7 @@ function showResults(items,note) {
     if(item.seller) {
       const seller=document.createElement('small');seller.textContent='Satıcı: '+item.seller;content.append(seller);
     }
-    if(/^https:\/\/www\.(tentree|allbirds)\.com\/products\//i.test(item.url)) {
+    if(/^https:\/\/(www\.)?(tentree|allbirds|colorfulstandard|kith)\.com\/products\//i.test(item.url)) {
       const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
       a.textContent='Mağazada aç ↗';content.append(a);
     }
